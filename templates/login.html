@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Login - Study Buddy</title>
+<style>
+  body { display: flex; justify-content: center; align-items: center; height: 100vh; background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%); font-family: sans-serif; }
+  .glass-panel { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.6); box-shadow: 0 8px 32px rgba(31, 38, 135, 0.07); padding: 40px; border-radius: 20px; width: 320px; transition: all 0.3s ease; }
+  input { width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: 1px solid #cbd5e1; box-sizing: border-box; outline: none; background: rgba(255,255,255,0.9); }
+  button { width: 100%; padding: 12px; margin-top: 10px; background: #0ea5e9; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1rem; transition: background 0.2s;}
+  button:hover { background: #0284c7; }
+  .reg-field { display: none; }
+</style>
+</head>
+<body>
+<div class="glass-panel" id="authBox">
+  <h2 id="title" style="color: #0284c7; text-align: center; margin-top:0;">Login</h2>
+  
+  <input type="text" id="name" class="reg-field" placeholder="Full Name">
+  <input type="text" id="course" class="reg-field" placeholder="Course / Degree (e.g. B.Tech CS)">
+  <input type="number" id="age" class="reg-field" placeholder="Age">
+  
+  <input type="email" id="email" placeholder="Email Address">
+  <input type="password" id="password" placeholder="Password">
+  
+  <button id="actionBtn" onclick="submitAuth()">Login</button>
+  <p id="toggleText" style="text-align:center; font-size: 0.85rem; margin-top:20px; cursor:pointer; color:#475569;" onclick="toggleMode()">New here? <b>Register</b></p>
+</div>
+
+<script>
+  let isLogin = true;
+
+  function toggleMode() {
+    isLogin = !isLogin;
+    document.querySelectorAll('.reg-field').forEach(el => el.style.display = isLogin ? 'none' : 'block');
+    document.getElementById('title').innerText = isLogin ? 'Login' : 'Create Account';
+    document.getElementById('actionBtn').innerText = isLogin ? 'Login' : 'Register';
+    document.getElementById('toggleText').innerHTML = isLogin ? 'New here? <b>Register</b>' : 'Already have an account? <b>Login</b>';
+  }
+
+  async function submitAuth() {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value.trim();
+    const name = document.getElementById('name').value.trim();
+    const course = document.getElementById('course').value.trim();
+    const age = document.getElementById('age').value.trim();
+    
+    if (!email || !password) return alert("Email and password are required.");
+    if (!isLogin && (!name || !course)) return alert("Please fill all details to register.");
+
+    const url = isLogin ? "/auth/login" : "/auth/register";
+    const payload = isLogin ? { email, password } : { email, password, name, course, age };
+
+    try {
+        const res = await fetch(url, {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload)
+        });
+        
+        if (res.ok) window.location.href = "/";
+        else {
+            const data = await res.json();
+            alert("Error: " + (data.error || "Authentication failed."));
+        }
+    } catch (e) {
+        alert("Network error. Is the server running?");
+    }
+  }
+</script>
+</body>
+</html>

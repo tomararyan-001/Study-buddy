@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Buddy - Active Tutor</title>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<style>
+  :root { --accent: #007AFF; --text: #1A2030; --muted: #4A5568; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; overflow: hidden; display: grid; grid-template-columns: 340px 1fr; background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%); color: var(--text); font-family: "Familjen Grotesk", sans-serif; }
+  button { font: inherit; cursor: pointer; border: none; }
+  .glass { background: rgba(255, 255, 255, 0.4); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.5); box-shadow: 0 4px 30px rgba(0, 0, 0, 0.05); }
+  .glass-panel { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.6); box-shadow: 0 8px 32px rgba(31, 38, 135, 0.07); }
+  aside { padding: 24px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto;}
+  .brand { font-size: 1.5rem; font-weight: 700; color: #0284c7; display:flex; justify-content:space-between; align-items:center;}
+  #subjects button { width: 100%; padding: 12px; margin-bottom: 8px; border-radius: 12px; text-align: left; background: rgba(255, 255, 255, 0.3); transition: all 0.2s ease; }
+  #subjects button[aria-current="true"] { background: #fff; font-weight: 600; border-left: 4px solid var(--c); }
+  .timeline { padding: 16px; border-radius: 16px; font-size: 0.9rem; }
+  .t-item { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; color: var(--muted); padding: 6px; border-radius: 8px; transition: background 0.2s;}
+  .t-item:hover { background: rgba(255,255,255,0.3); }
+  .t-item.active { color: var(--accent); font-weight: 600; background: rgba(255,255,255,0.7); box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-left: 4px solid var(--accent); }
+  .del-btn { opacity: 0.4; transition: opacity 0.2s; }
+  .t-item:hover .del-btn { opacity: 1; }
+  .schedule-form { padding: 16px; border-radius: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 0.9rem;}
+  .schedule-form input { padding: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.5); background: rgba(255,255,255,0.8); width: 100%; }
+  .schedule-form button { padding: 10px; border-radius: 8px; background: #0284c7; color: white; font-weight: 600; margin-top: 5px; }
+  main { display: flex; flex-direction: column; position: relative; min-height: 0; }
+  header { padding: 20px 32px; display: flex; justify-content: space-between; align-items: center; }
+  .tutor-controls { display: flex; gap: 10px; }
+  .tutor-controls button { padding: 8px 16px; border-radius: 20px; font-weight: 600; color: #fff; background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+  .test-btn { display: none; }
+  #feed { flex: 1; overflow-y: auto; padding: 24px 10%; display: flex; flex-direction: column; gap: 16px; scroll-behavior: smooth; }
+  .msg { max-width: 80%; padding: 16px 20px; border-radius: 20px; line-height: 1.6; }
+  .user { align-self: flex-end; background: #0284c7; color: #fff; border-bottom-right-radius: 4px; }
+  .assistant { align-self: flex-start; border-bottom-left-radius: 4px; }
+  .mcq-panel { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+  .q-row { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .mcq-btn { padding: 8px 16px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.6); background: rgba(255,255,255,0.4); font-weight: 600; }
+  .mcq-btn.selected { background: #0284c7; color: #fff; }
+  .composer { padding: 20px 10%; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 24px; }
+  textarea { flex: 1; border: 0; background: transparent; outline: none; padding: 8px; font: inherit; resize: none; max-height: 120px; }
+  .tool-btn { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.5); color: #0284c7; }
+  #send { padding: 10px 24px; border-radius: 20px; background: #0284c7; color: #fff; font-weight: 600; }
+</style>
+</head>
+<body>
+<aside class="glass">
+  <div class="brand">
+      Study Buddy
+      <a href="/auth/logout" style="font-size:0.9rem; color:#ef4444; text-decoration:none;">Logout</a>
+  </div>
+  
+  <a href="/profile" style="text-align:center; padding:10px; background:rgba(255,255,255,0.5); border-radius:12px; text-decoration:none; font-weight:bold; color:#0284c7;">👤 My Profile</a>
+  <a href="/analytics" style="text-align:center; padding:10px; background:rgba(255,255,255,0.5); border-radius:12px; text-decoration:none; font-weight:bold; color:#0284c7;">📊 View Analytics</a>
+  
+  <nav id="subjects"></nav>
+  
+  <div class="timeline glass-panel">
+    <h3 style="margin:0 0 10px 0;">Syllabus Progress</h3>
+    <div id="syllabus-list"></div>
+  </div>
+
+  <div class="schedule-form glass-panel">
+    <h3 style="margin:0;">Schedule Class</h3>
+    <input type="text" id="schedTopic" placeholder="Topic Name">
+    <input type="datetime-local" id="schedTime">
+    <label style="font-size: 0.8rem; color: var(--muted);">Reference Material (PDF/TXT):</label>
+    <input type="file" id="schedFile" accept=".pdf,.txt">
+    <button id="schedBtn">Add to Syllabus</button>
+  </div>
+</aside>
+
+<main>
+  <header class="glass">
+    <h1 id="title" style="margin:0; font-size:1.4rem;"></h1>
+    <div class="tutor-controls">
+      <button id="startLessonBtn">Start Today's Lesson</button>
+      <button id="startMcqBtn" class="test-btn" style="background: linear-gradient(135deg, #10b981, #059669);">Take MCQ Test</button>
+      <button id="startWrittenBtn" class="test-btn" style="background: linear-gradient(135deg, #f59e0b, #d97706);">Take Written Test</button>
+    </div>
+  </header>
+  <div id="feed"></div>
+  <div class="composer">
+    <div class="bar glass-panel">
+      <button class="tool-btn" id="imgBtn" title="Upload Picture">🖼️</button>
+      <textarea id="input" rows="1" placeholder="Type your answer..."></textarea>
+      <button id="send">Send</button>
+    </div>
+    <input type="file" id="imgFile" accept="image/*" hidden>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let current = "general", isTesting = false, current_class_id = null;
+
+async function init() {
+  const subjects = await (await fetch("/subjects")).json();
+  subjects.forEach(s => {
+    const b = document.createElement("button");
+    b.id = "s-" + s.id; b.textContent = s.name; b.style.setProperty("--c", s.accent);
+    b.onclick = () => loadSubject(s.id, s.name);
+    $("subjects").append(b);
+  });
+  loadSubject("cs", "Computer Science");
+}
+
+async function refreshSidebar() {
+  const res = await (await fetch("/schedule/" + current)).json();
+  const list = $("syllabus-list");
+  list.innerHTML = "";
+  
+  if (res.topics.length === 0) {
+      list.innerHTML = `<div class="t-item">No classes scheduled.</div>`;
+      current_class_id = null;
+  } else {
+      // Logic for Clickable active classes
+      if (!current_class_id || !res.topics.find(t => t.id === current_class_id)) {
+          const pending = res.topics.find(t => t.status === "pending");
+          current_class_id = pending ? pending.id : res.topics[0].id;
+      }
+
+      res.topics.forEach((t, i) => {
+        const div = document.createElement("div");
+        div.className = "t-item" + (t.id === current_class_id ? " active" : "");
+        div.style.cursor = "pointer"; // Make it clickable
+        
+        let scoreHtml = t.score ? `<span style="font-size:0.75rem; background:rgba(255,255,255,0.6); padding:2px 6px; border-radius:4px; font-weight:600;">${t.score}</span>` : "";
+        div.innerHTML = `<div style="flex:1;">${t.title} <small style="display:block;">${t.time}</small></div>${scoreHtml}<button class="del-btn" data-id="${t.id}" style="background:none; border:none; color:#ef4444; cursor:pointer;">✕</button>`;
+        
+        // When user clicks the sidebar item, switch context!
+        div.onclick = (e) => {
+            if (e.target.closest('.del-btn')) return; 
+            current_class_id = t.id;
+            refreshSidebar(); // Visual update
+        };
+
+        list.append(div);
+      });
+
+      list.querySelectorAll('.del-btn').forEach(btn => {
+          btn.onclick = async (e) => {
+              e.stopPropagation(); // Don't trigger the click event on the parent div
+              const fd = new FormData();
+              fd.append("id", e.target.dataset.id);
+              await fetch("/schedule/delete", { method: "POST", body: fd });
+              refreshSidebar();
+          };
+      });
+  }
+}
+
+async function loadSubject(id, name) {
+  current = id; isTesting = false; current_class_id = null;
+  document.querySelectorAll("#subjects button").forEach(b => b.setAttribute("aria-current", b.id === "s-" + id));
+  $("title").textContent = name;
+  $("feed").innerHTML = `<div style="text-align:center; color:var(--muted); margin-top:20px;">Ready for your scheduled class.</div>`;
+  $("startLessonBtn").style.display = "block"; 
+  document.querySelectorAll('.test-btn').forEach(btn => btn.style.display = 'none');
+  await refreshSidebar();
+}
+
+$("schedBtn").onclick = async () => {
+    const topic = $("schedTopic").value.trim(), time = $("schedTime").value, file = $("schedFile").files[0];
+    if (!topic) return alert("Enter a topic name.");
+    
+    const fd = new FormData();
+    fd.append("subject", current); fd.append("topic", topic); fd.append("time", time);
+    if (file) fd.append("file", file);
+    
+    $("schedBtn").textContent = "Scheduling..."; $("schedBtn").disabled = true;
+    await fetch("/schedule/", { method: "POST", body: fd });
+    
+    $("schedTopic").value = ""; $("schedTime").value = ""; $("schedFile").value = "";
+    $("schedBtn").textContent = "Add to Syllabus"; $("schedBtn").disabled = false;
+    refreshSidebar();
+};
+
+function md(text) {
+  const maths = [];
+  text = text.replace(/\$\$([\s\S]+?)\$\$|\$([^\s$](?:[^$\n]*?[^\s$])?)\$/g, (_, a, b) => {
+    maths.push(window.katex ? katex.renderToString((a ?? b).trim(), { displayMode: a !== undefined, throwOnError: false }) : (a ?? b).trim());
+    return "@@M" + (maths.length - 1) + "@@";
+  });
+  return DOMPurify.sanitize(marked.parse(text)).replace(/@@M(\d+)@@/g, (_, i) => maths[i]);
+}
+
+function show(role, text) {
+  const d = document.createElement("div");
+  d.className = "msg glass-panel " + role;
+  d.innerHTML = role === "user" ? text : md(text); 
+  $("feed").append(d); $("feed").scrollTop = 1e9;
+}
+
+// Error handling to prevent freezing!
+async function streamResponse(responsePromise) {
+  const d = document.createElement("div");
+  d.className = "msg glass-panel assistant";
+  d.innerHTML = '<span style="color:var(--muted)">Thinking...</span>';
+  $("feed").append(d); $("feed").scrollTop = 1e9;
+
+  try {
+      const res = await responsePromise;
+      if (!res.ok) {
+          d.innerHTML = `<span style="color:#ef4444;">HTTP Error: Could not connect to backend.</span>`;
+          return null;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let fullText = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        fullText += decoder.decode(value, { stream: true });
+        d.innerHTML = md(fullText);
+        $("feed").scrollTop = 1e9;
+      }
+      
+      // Safeguard against empty responses leaving "Thinking..." on screen
+      if (fullText.trim() === "") {
+          d.innerHTML = `<span style="color:#ef4444;">Backend sent an empty response.</span>`;
+      }
+      
+      return fullText;
+
+  } catch(err) {
+      d.innerHTML = `<span style="color:#ef4444;">Network Connection Error. Check VS Code console.</span>`;
+      return null;
+  }
+}
+
+$("startLessonBtn").onclick = async () => {
+  $("startLessonBtn").style.display = "none";
+  show("user", "Start today's lesson.");
+  
+  const fd = new FormData(); 
+  fd.append("subject", current);
+  if (current_class_id) fd.append("class_id", current_class_id);
+  
+  const reply = await streamResponse(fetch("/tutor/teach", { method: "POST", body: fd }));
+  
+  if (reply && !reply.includes("No classes scheduled") && !reply.includes("System Error")) {
+      document.querySelectorAll('.test-btn').forEach(btn => btn.style.display = 'inline-block');
+  } else {
+      $("startLessonBtn").style.display = "block";
+  }
+};
+
+async function startTest(testType) {
+  document.querySelectorAll('.test-btn').forEach(btn => btn.style.display = 'none');
+  if (testType === 'written') isTesting = true;
+  show("user", `I'm ready for the test.`);
+  
+  const payload = { test_type: testType, subject: current, class_id: current_class_id };
+  
+  const reply = await streamResponse(fetch("/tutor/test", { 
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+  }));
+
+  // Only show MCQ panel if stream completed successfully without a Python error
+  if (testType === 'mcq' && reply && !reply.includes("System Error")) {
+      $("input").disabled = true; $("send").disabled = true;
+      const pnl = document.createElement("div");
+      pnl.className = "msg glass-panel assistant mcq-panel";
+      pnl.innerHTML = `${[1, 2, 3].map(q => `
+          <div class="q-row" data-q="${q}"><span>Q${q}:</span>
+             <button class="mcq-btn" data-val="A">A</button><button class="mcq-btn" data-val="B">B</button>
+             <button class="mcq-btn" data-val="C">C</button><button class="mcq-btn" data-val="D">D</button>
+          </div>`).join('')}
+        <button id="submitMcqBtn" style="padding:10px; border-radius:12px; background:#0284c7; color:#fff; font-weight:bold; border:none; margin-top:10px; cursor:pointer;">Submit Answers</button>`;
+      $("feed").append(pnl); $("feed").scrollTop = 1e9;
+
+      pnl.querySelectorAll('.mcq-btn').forEach(btn => {
+          btn.onclick = (e) => {
+              e.target.closest('.q-row').querySelectorAll('.mcq-btn').forEach(b => b.classList.remove('selected'));
+              e.target.classList.add('selected');
+          };
+      });
+
+      pnl.querySelector('#submitMcqBtn').onclick = async () => {
+          let answers = [];
+          pnl.querySelectorAll('.q-row').forEach(row => {
+              const sel = row.querySelector('.selected');
+              if(sel) answers.push(`${row.dataset.q}: ${sel.dataset.val}`);
+          });
+          if(answers.length < 3) return alert("Answer all 3 questions.");
+          pnl.remove();
+          $("input").disabled = false; $("send").disabled = false;
+          const ansString = answers.join(", ");
+          show("user", ansString);
+
+          await streamResponse(fetch("/tutor/evaluate", {
+              method: "POST", headers: { "Content-Type": "application/json" }, 
+              body: JSON.stringify({ answers: ansString, subject: current, class_id: current_class_id })
+          }));
+          refreshSidebar();
+      };
+  }
+}
+
+$("startMcqBtn").onclick = () => startTest("mcq");
+$("startWrittenBtn").onclick = () => startTest("written");
+
+$("send").onclick = async () => {
+  const text = $("input").value.trim();
+  if (!text) return;
+  $("input").value = "";
+  show("user", text);
+  
+  if (isTesting) {
+    await streamResponse(fetch("/tutor/evaluate", {
+      method: "POST", headers: { "Content-Type": "application/json" }, 
+      body: JSON.stringify({ answers: text, subject: current, class_id: current_class_id })
+    }));
+    isTesting = false;
+    refreshSidebar();
+  } else {
+    await streamResponse(fetch("/tutor/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" }, 
+      body: JSON.stringify({ message: text, subject: current })
+    }));
+  }
+};
+$("input").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("send").click(); } };
+init();
+</script>
+</body>
+</html>

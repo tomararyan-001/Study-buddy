@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Analytics - Study Buddy</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  body { margin: 0; background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%); font-family: sans-serif; display:flex; justify-content:center; align-items:center; height:100vh;}
+  .glass-panel { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.6); box-shadow: 0 8px 32px rgba(31, 38, 135, 0.07); padding: 40px; border-radius: 20px; width: 600px; text-align:center; }
+  .stats { display: flex; justify-content: space-around; margin-bottom: 30px; }
+  .stat-box { background: rgba(255,255,255,0.5); padding: 20px; border-radius: 12px; width: 40%; }
+  h2 { color: #0284c7; margin-top:0;}
+  a { text-decoration: none; color: #0ea5e9; font-weight: bold; margin-top:20px; display:inline-block; }
+</style>
+</head>
+<body>
+<div class="glass-panel">
+  <h2>Progress Dashboard</h2>
+  <div class="stats">
+      <div class="stat-box">
+          <h3>{{ total }}</h3>
+          <p>Total Tests</p>
+      </div>
+      <div class="stat-box">
+          <h3>{{ passed }}</h3>
+          <p>Tests Passed</p>
+      </div>
+  </div>
+  
+  <div style="height: 300px; width: 100%; display:flex; justify-content:center;">
+    <canvas id="radarChart"></canvas>
+  </div>
+  
+  <a href="/">← Back to Tutor</a>
+</div>
+
+<script>
+  const ctx = document.getElementById('radarChart').getContext('2d');
+  new Chart(ctx, {
+      type: 'radar',
+      data: {
+          labels: ['Computer Science', 'Mathematics', 'Science', 'General'],
+          datasets: [{
+              label: 'Subject Mastery (%)',
+              data: {{ radar }},
+              backgroundColor: 'rgba(2, 132, 199, 0.2)',
+              borderColor: 'rgba(2, 132, 199, 1)',
+              pointBackgroundColor: 'rgba(2, 132, 199, 1)',
+          }]
+      },
+      options: { scales: { r: { min: 0, max: 100 } }, maintainAspectRatio: false }
+  });
+</script>
+</body>
+</html>
